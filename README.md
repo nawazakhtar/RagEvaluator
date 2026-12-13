@@ -7,7 +7,7 @@ A Retrieval-Augmented Generation (RAG) pipeline and automated evaluation suite b
 - `config.py` — Central configuration for source URLs, chunking (`CHUNK_SIZE=220`, `CHUNK_OVERLAP=30`), embedding model (`all-MiniLM-L6-v2`), Groq models (`openai/gpt-oss-120b`), retriever `k` (`4`), and LangSmith evaluation settings.
 - `indexer.py` — Scrapes the configured blog posts, splits them with `RecursiveCharacterTextSplitter`, generates embeddings, and saves a local FAISS index to `lilian_weng_faiss/`.
 - `rag_app.py` — Loads the local FAISS index and defines `rag_bot(question, model=None)` (decorated with `@traceable`) to retrieve context chunks and generate concise answers via `ChatGroq`.
-- `create_dataset.py` — Creates the `"Lilian Weng Blog RAG Eval"` dataset in LangSmith with 4 Q&A examples (if not already present).
+- `create_dataset.py` — Creates the `"Lilian Weng Blog RAG Eval"` dataset in LangSmith with 30 Q&A examples (if not already present).
 - `evaluate_rag.py` — Runs LangSmith evaluation (`client.evaluate`) over the dataset using `ChatGroq` as a structured-output LLM judge.
 - `rag.ipynb` — Exploratory notebook prototyping the RAG chain.
 - `requirements.txt` — Python package dependencies.
