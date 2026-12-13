@@ -89,3 +89,12 @@ python evaluate_rag.py
 | `retrieval_relevance` | Whether the retrieved documents contain relevant facts needed to answer the question. |
 
 Results and traces can be viewed in your LangSmith dashboard under the configured `EXPERIMENT_PREFIX` (`rag-gpt-oss-120b`).
+
+### Automated Evaluation in CI
+
+`.github/workflows/eval.yml` runs automatically on pull requests modifying `config.py` or `rag_app.py`. It builds the FAISS index, ensures the LangSmith dataset exists, executes `python evaluate_rag.py`, and fails the check if `correctness` or `groundedness` falls below `85%` (`0.85`).
+
+Configure the following repository secrets in GitHub for the workflow:
+- `GROQ_API_KEY` (required)
+- `LANGSMITH_API_KEY` (required)
+- `HUGGINGFACE_API_KEY` (optional)

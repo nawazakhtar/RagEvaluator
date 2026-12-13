@@ -10,7 +10,9 @@ URLS = [
 ]
 
 os.environ["USER_AGENT"] = "my-rag-app"
-os.environ["HF_TOKEN"] = os.getenv("HuggingFace_API_KEY")
+hf_token = os.getenv("HuggingFace_API_KEY") or os.getenv("HF_TOKEN")
+if hf_token:
+    os.environ["HF_TOKEN"] = hf_token
 
 CHUNK_SIZE = 220
 CHUNK_OVERLAP = 30
@@ -30,3 +32,5 @@ TEMPERATURE = 0
 DATASET_NAME = "Lilian Weng Blog RAG Eval"
 EXPERIMENT_PREFIX = f"rag-{RAG_MODEL.split('/')[-1]}"
 MAX_CONCURRENCY = 2
+CORRECTNESS_THRESHOLD = 0.85
+GROUNDEDNESS_THRESHOLD = 0.85

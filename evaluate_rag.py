@@ -1,3 +1,7 @@
+import os
+import sys
+from collections import defaultdict
+
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_groq import ChatGroq
 from langsmith import Client
@@ -55,14 +59,60 @@ def retrieval_relevance(inputs: dict, outputs: dict) -> dict:
 def target(inputs: dict) -> dict:
     return rag_bot(inputs["question"])
 
+def summarize_and_check_thresholds(results, thresholds: dict[str, float]) -> bool:
+    """Print per-metric evaluation pass rates and verify required thresholds."""
+    scores_by_metric: dict[str, list[float]] = defaultdict(list)
+
+    for row in results:
+        eval_container = (
+            row.get("evaluation_results")
+            if isinstance(row, dict)
+            else getattr(row, "evaluation_results", None)
+        )
+        if eval_container is None:
+            continue
+
+        eval_items = (
+            eval_container.get("results", [])
+            if isinstance(eval_container, dict)
+            else getattr(eval_container, "results", [])
+        )
+        for item in eval_items:
+            key = item.get("key") if isinstance(item, dict) else getattr(item, "key", None)
+            score = item.get("score") if isinstance(item, dict) else getattr(item, "score", None)
+            if key is not None and score is not None:
+                scores_by_metric[key].append(float(score))
+
+    print("\n=== Evaluation Summary ===")
+    for metric, scores in sorted(scores_by_metric.items()):
+        avg = sum(scores) / len(scores)
+        print(f"{metric}: {avg:.2%} ({sum(scores):.0f}/{len(scores)})")
+
+    passed = True
+    for metric, threshold in thresholds.items():
+        scores = scores_by_metric.get(metric, [])
+        if not scores:
+            print(f"FAIL: No scores recorded for '{metric}' (required >= {threshold:.2%}).")
+            passed = False
+            continue
+        avg = sum(scores) / len(scores)
+        if avg < threshold:
+            print(f"FAIL: '{metric}' is {avg:.2%}, below threshold {threshold:.2%}.")
+            passed = False
+        else:
+            print(f"PASS: '{metric}' is {avg:.2%} (>= {threshold:.2%}).")
+
+    return passed
+
 if __name__ == "__main__":
     client = Client()
-    client.evaluate(
+    results = client.evaluate(
         target,
         data=config.DATASET_NAME,
         evaluators=[correctness, relevance, groundedness, retrieval_relevance],
         experiment_prefix=config.EXPERIMENT_PREFIX,
         max_concurrency=config.MAX_CONCURRENCY,
+        blocking=True,
         metadata={
             "rag_model": config.RAG_MODEL,
             "judge_model": config.JUDGE_MODEL,
@@ -70,3 +120,10 @@ if __name__ == "__main__":
             "retriever_k": config.RETRIEVER_K,
         },
     )
+
+    thresholds = {
+        "correctness": float(os.getenv("CORRECTNESS_THRESHOLD", config.CORRECTNESS_THRESHOLD)),
+        "groundedness": float(os.getenv("GROUNDEDNESS_THRESHOLD", config.GROUNDEDNESS_THRESHOLD)),
+    }
+    if not summarize_and_check_thresholds(results, thresholds):
+        sys.exit(1)
