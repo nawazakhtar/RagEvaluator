@@ -1,0 +1,10 @@
+langsmith
+langchain-text-splitters
+langchain-groq
+python-dotenv
+langchain_community
+langchain_core
+bs4
+faiss-cpu
+langchain_huggingface
+langchain_classic
